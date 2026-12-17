@@ -1,0 +1,909 @@
+/*
+ * 轻整·智能文件批量处理系统 V1.0.0
+ * 源代码合并文件（用于软件著作权登记）
+ * 合计 9 个源文件，878 行
+ */
+
+/* ============ 文件: App.vue (55 行) ============ */
+
+<script setup>
+import { ref, computed } from 'vue'
+import RenameView from './views/RenameView.vue'
+import CleanView from './views/CleanView.vue'
+import ConvertView from './views/ConvertView.vue'
+import TaskHistoryView from './views/TaskHistoryView.vue'
+
+const views = {
+  rename: RenameView,
+  clean: CleanView,
+  convert: ConvertView,
+  history: TaskHistoryView
+}
+
+const active = ref('rename')
+const currentView = computed(() => views[active.value])
+
+const menus = [
+  { index: 'rename', label: '批量重命名', icon: 'EditPen' },
+  { index: 'clean', label: '文本清洗', icon: 'Document' },
+  { index: 'convert', label: '格式互转', icon: 'Switch' },
+  { index: 'history', label: '任务 / 历史', icon: 'Files' }
+]
+
+function onSelect(index) {
+  active.value = index
+}
+</script>
+
+<template>
+  <div>
+    <header class="app-header">
+      <span class="logo">轻整</span>
+      <span class="subtitle">智能文件批量处理系统</span>
+      <span class="spacer"></span>
+      <span class="version-tag">V1.0.0</span>
+    </header>
+
+    <div class="app-body">
+      <aside class="app-side">
+        <el-menu :default-active="active" @select="onSelect" style="border-right: none">
+          <el-menu-item v-for="m in menus" :key="m.index" :index="m.index">
+            <el-icon><component :is="m.icon" /></el-icon>
+            <span>{{ m.label }}</span>
+          </el-menu-item>
+        </el-menu>
+      </aside>
+
+      <main class="app-main">
+        <component :is="currentView" />
+      </main>
+    </div>
+  </div>
+</template>
+
+
+/* ============ 文件: main.js (17 行) ============ */
+
+import { createApp } from 'vue'
+import ElementPlus from 'element-plus'
+import 'element-plus/dist/index.css'
+import * as ElementPlusIconsVue from '@element-plus/icons-vue'
+import App from './App.vue'
+import './style.css'
+
+const app = createApp(App)
+
+// 全局注册 Element Plus 图标
+for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+  app.component(key, component)
+}
+
+app.use(ElementPlus)
+app.mount('#app')
+
+
+/* ============ 文件: store.js (33 行) ============ */
+
+import { reactive } from 'vue'
+
+// 全局共享状态：处理历史 + 实时日志（软著「任务队列 + 日志 + 历史」模块的数据源）
+export const store = reactive({
+  histories: [], // { id, time, type, count, note }
+  logs: [] // { id, time, level, msg }
+})
+
+let hid = 1
+export function addHistory(record) {
+  store.histories.unshift({
+    id: hid++,
+    time: new Date().toLocaleString('zh-CN'),
+    ...record
+  })
+  if (store.histories.length > 200) store.histories.pop()
+}
+
+let lid = 1
+export function pushLog(level, msg) {
+  store.logs.push({
+    id: lid++,
+    time: new Date().toLocaleTimeString('zh-CN'),
+    level,
+    msg
+  })
+  if (store.logs.length > 600) store.logs.splice(0, store.logs.length - 600)
+}
+
+export function clearLogs() {
+  store.logs = []
+}
+
+
+/* ============ 文件: style.css (139 行) ============ */
+
+/* ===== 全局基础样式：企业级白底、卡片、左右分栏 ===== */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+  background: #f5f7fa;
+  color: #303133;
+}
+
+#app {
+  height: 100%;
+}
+
+/* 顶栏 */
+.app-header {
+  height: 60px;
+  background: #ffffff;
+  border-bottom: 1px solid #e4e7ed;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.app-header .logo {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1f2d3d;
+  letter-spacing: 1px;
+}
+
+.app-header .subtitle {
+  margin-left: 12px;
+  font-size: 13px;
+  color: #909399;
+}
+
+.app-header .spacer {
+  flex: 1;
+}
+
+.app-header .version-tag {
+  font-size: 12px;
+  color: #409eff;
+  border: 1px solid #409eff;
+  border-radius: 10px;
+  padding: 2px 10px;
+}
+
+/* 布局 */
+.app-body {
+  height: calc(100% - 60px);
+  display: flex;
+}
+
+.app-side {
+  width: 220px;
+  background: #ffffff;
+  border-right: 1px solid #e4e7ed;
+  padding: 12px 0;
+}
+
+.app-main {
+  flex: 1;
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+/* 卡片标题 */
+.card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2d3d;
+  margin-bottom: 4px;
+}
+
+.card-desc {
+  font-size: 13px;
+  color: #909399;
+  margin-bottom: 16px;
+}
+
+/* 通用区块间距 */
+.block {
+  margin-bottom: 18px;
+}
+
+/* 日志区 */
+.log-box {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 12px;
+  border-radius: 6px;
+  height: 220px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.log-box .log-info {
+  color: #9cdcfe;
+}
+.log-box .log-ok {
+  color: #6a9955;
+}
+.log-box .log-warn {
+  color: #dcdcaa;
+}
+.log-box .log-error {
+  color: #f48771;
+}
+
+/* 文件名对照表 */
+.name-pair {
+  font-family: 'Consolas', monospace;
+  font-size: 12px;
+}
+.name-pair .old {
+  color: #909399;
+  text-decoration: line-through;
+}
+.name-pair .arrow {
+  color: #409eff;
+  margin: 0 6px;
+}
+.name-pair .new {
+  color: #67c23a;
+  font-weight: 600;
+}
+
+
+/* ============ 文件: utils\download.js (61 行) ============ */
+
+// 浏览器端文件下载与文本导出的通用工具
+
+export function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export function downloadText(text, filename, mime = 'text/plain;charset=utf-8') {
+  downloadBlob(new Blob([text], { type: mime }), filename)
+}
+
+// 从 File 读取为文本，可指定编码（支持 gbk 解码，用于乱码修复）
+export function readFileAsText(file, encoding = 'utf-8') {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = reject
+    try {
+      reader.readAsText(file, encoding)
+    } catch (e) {
+      // 部分浏览器对 gbk 需要 TextDecoder 兜底
+      const fr = new FileReader()
+      fr.onload = () => {
+        try {
+          const buffer = new Uint8Array(fr.result)
+          const decoded = new TextDecoder(encoding).decode(buffer)
+          resolve(decoded)
+        } catch (err) {
+          reject(err)
+        }
+      }
+      fr.onerror = reject
+      fr.readAsArrayBuffer(file)
+    }
+  })
+}
+
+export function readFileAsArrayBuffer(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = reject
+    reader.readAsArrayBuffer(file)
+  })
+}
+
+export function readFileAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+}
+
+
+/* ============ 文件: views\CleanView.vue (151 行) ============ */
+
+<script setup>
+import { ref, computed } from 'vue'
+import { ElMessage } from 'element-plus'
+import { pushLog, addHistory } from '../store.js'
+import { readFileAsText, downloadText } from '../utils/download.js'
+
+const file = ref(null)
+const original = ref('')
+const result = ref('')
+const form = ref({
+  removeBlankLines: true,
+  trimSpace: false,
+  removeLineComment: false,
+  removeBlockComment: false,
+  fixGbk: false,
+  rules: [{ find: '', replace: '' }]
+})
+
+function onFileChange(uploadFile) {
+  file.value = uploadFile.raw
+  original.value = ''
+  result.value = ''
+}
+
+function removeLineComments(text) {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\/\/.*$/, '').replace(/#.*$/, ''))
+    .join('\n')
+}
+
+function removeBlockComments(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '')
+}
+
+async function preview() {
+  if (!file.value) {
+    ElMessage.warning('请先上传文本文件')
+    return
+  }
+  let text = await readFileAsText(file.value, form.value.fixGbk ? 'gbk' : 'utf-8')
+  original.value = text
+
+  const lines = text.split(/\r?\n/)
+  const out = []
+  for (const line of lines) {
+    if (form.value.removeBlankLines && line.trim() === '') continue
+    out.push(form.value.trimSpace ? line.trim() : line)
+  }
+  text = out.join('\n')
+  if (form.value.removeLineComment) text = removeLineComments(text)
+  if (form.value.removeBlockComment) text = removeBlockComments(text)
+  for (const r of form.value.rules) {
+    if (r.find) text = text.split(r.find).join(r.replace)
+  }
+  result.value = text
+  pushLog('info', `文本清洗预览完成，原 ${original.value.length} 字符 → 后 ${result.value.length} 字符`)
+}
+
+function download() {
+  if (!result.value) {
+    ElMessage.warning('请先执行预览')
+    return
+  }
+  const name = (file.value?.name || 'text') + '.cleaned.txt'
+  downloadText(result.value, name)
+  addHistory({ type: '文本清洗', count: 1, note: `输出 ${result.value.length} 字符` })
+  pushLog('ok', `已下载清洗结果：${name}`)
+  ElMessage.success('已下载清洗后的文件')
+}
+
+function addRule() {
+  form.value.rules.push({ find: '', replace: '' })
+}
+function delRule(i) {
+  form.value.rules.splice(i, 1)
+}
+
+const stats = computed(() => ({
+  orig: original.value.length,
+  res: result.value.length,
+  diff: original.value.length - result.value.length
+}))
+</script>
+
+<template>
+  <div>
+    <div class="card-title">文本 / 文档清洗</div>
+    <div class="card-desc">去空行、去注释、GBK→UTF-8 编码修复、批量关键词替换，预览后一键下载</div>
+
+    <el-card class="block" shadow="never">
+      <el-upload drag :auto-upload="false" :on-change="onFileChange" :show-file-list="true" :limit="1">
+        <el-icon style="font-size: 40px; color: #c0c4cc"><Document /></el-icon>
+        <div>上传文本文件（txt / md / csv / html 等）</div>
+      </el-upload>
+    </el-card>
+
+    <el-card class="block" shadow="never">
+      <template #header>清洗规则</template>
+      <el-form :model="form" label-width="130px">
+        <el-form-item label="去多余空行">
+          <el-switch v-model="form.removeBlankLines" />
+        </el-form-item>
+        <el-form-item label="删除首尾空白">
+          <el-switch v-model="form.trimSpace" />
+        </el-form-item>
+        <el-form-item label="去除 // # 注释">
+          <el-switch v-model="form.removeLineComment" />
+        </el-form-item>
+        <el-form-item label="去除 /* */ 块注释">
+          <el-switch v-model="form.removeBlockComment" />
+        </el-form-item>
+        <el-form-item label="编码修复 GBK→UTF8">
+          <el-switch v-model="form.fixGbk" />
+          <span style="margin-left: 10px; color: #909399; font-size: 12px">用于修复中文乱码文件</span>
+        </el-form-item>
+
+        <el-form-item label="批量替换规则">
+          <div style="width: 100%">
+            <div v-for="(r, i) in form.rules" :key="i" style="display: flex; align-items: center; margin-bottom: 8px">
+              <el-input v-model="r.find" placeholder="查找" style="width: 220px" />
+              <span style="margin: 0 8px">→</span>
+              <el-input v-model="r.replace" placeholder="替换为" style="width: 220px" />
+              <el-button link type="danger" style="margin-left: 8px" @click="delRule(i)" :disabled="form.rules.length === 1">删除</el-button>
+            </div>
+            <el-button link type="primary" @click="addRule">+ 添加规则</el-button>
+          </div>
+        </el-form-item>
+      </el-form>
+      <el-button type="primary" @click="preview"><el-icon><View /></el-icon> 预览清洗结果</el-button>
+    </el-card>
+
+    <el-row :gutter="16" v-if="original">
+      <el-col :span="12">
+        <el-card shadow="never" header="原文">
+          <el-input type="textarea" :model-value="original" :rows="12" readonly />
+        </el-card>
+      </el-col>
+      <el-col :span="12">
+        <el-card shadow="never" :header="`清洗后（${stats.res} 字符，减少 ${stats.diff}）`">
+          <el-input type="textarea" :model-value="result" :rows="12" readonly />
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <el-button type="success" style="margin-top: 16px" :disabled="!result" @click="download">
+      <el-icon><Download /></el-icon> 下载清洗结果
+    </el-button>
+  </div>
+</template>
+
+
+/* ============ 文件: views\ConvertView.vue (173 行) ============ */
+
+<script setup>
+import { ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import JSZip from 'jszip'
+import { marked } from 'marked'
+import { pushLog, addHistory } from '../store.js'
+import { readFileAsText, readFileAsArrayBuffer, readFileAsDataURL, downloadText, downloadBlob } from '../utils/download.js'
+
+const mode = ref('md2html')
+const file = ref(null)
+const imageTarget = ref('image/png')
+const zipEntries = ref([])
+
+function onFileChange(uploadFile) {
+  file.value = uploadFile.raw
+  zipEntries.value = []
+}
+
+async function convertMd() {
+  if (!file.value) return ElMessage.warning('请上传 Markdown 文件')
+  const md = await readFileAsText(file.value)
+  const html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>${file.value.name}</title>
+<style>body{font-family:'Segoe UI','Microsoft YaHei',sans-serif;max-width:860px;margin:24px auto;line-height:1.8;color:#303133}
+h1,h2,h3{border-bottom:1px solid #eee;padding-bottom:6px} code{background:#f5f7fa;padding:2px 6px;border-radius:4px}
+pre{background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:6px;overflow:auto} blockquote{color:#909399;border-left:4px solid #409eff;margin:0;padding-left:12px}</style>
+</head><body>${marked.parse(md)}</body></html>`
+  const name = file.value.name.replace(/\.md$/i, '') + '.html'
+  downloadText(html, name, 'text/html;charset=utf-8')
+  addHistory({ type: 'MD→HTML', count: 1, note: name })
+  pushLog('ok', `Markdown 转 HTML 完成：${name}`)
+  ElMessage.success('已下载 HTML')
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = reject
+    img.src = src
+  })
+}
+
+async function convertImage() {
+  if (!file.value) return ElMessage.warning('请上传图片文件')
+  const dataUrl = await readFileAsDataURL(file.value)
+  const img = await loadImage(dataUrl)
+  const canvas = document.createElement('canvas')
+  canvas.width = img.width
+  canvas.height = img.height
+  canvas.getContext('2d').drawImage(img, 0, 0)
+  const mime = imageTarget.value
+  const ext = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png'
+  canvas.toBlob((blob) => {
+    const name = file.value.name.replace(/\.[^.]+$/, '') + '.' + ext
+    downloadBlob(blob, name)
+    addHistory({ type: '图片格式互转', count: 1, note: `${file.value.name} → ${name}` })
+    pushLog('ok', `图片转换完成：${name}`)
+    ElMessage.success('已下载转换后的图片')
+  }, mime, 0.92)
+}
+
+async function packZip() {
+  if (!file.value && !multiFiles.value.length) return ElMessage.warning('请上传文件')
+  const zip = new JSZip()
+  const list = multiFiles.value.length ? multiFiles.value : [file.value]
+  for (const f of list) {
+    zip.file(f.name, await readFileAsArrayBuffer(f))
+  }
+  const blob = await zip.generateAsync({ type: 'blob' })
+  downloadBlob(blob, `archive_${Date.now()}.zip`)
+  addHistory({ type: '打包ZIP', count: list.length, note: '已生成 archive.zip' })
+  pushLog('ok', `已打包 ${list.length} 个文件为 ZIP`)
+  ElMessage.success('已下载 ZIP 包')
+}
+
+const multiFiles = ref([])
+function onMultiChange(file, list) {
+  multiFiles.value = list.map((f) => f.raw || f)
+}
+
+async function unpackZip() {
+  if (!file.value) return ElMessage.warning('请上传 ZIP 文件')
+  const buf = await readFileAsArrayBuffer(file.value)
+  const zip = await JSZip.loadAsync(buf)
+  const entries = []
+  zip.forEach((path, entry) => {
+    if (!entry.dir) entries.push({ path, size: entry._data ? entry._data.uncompressedSize : 0 })
+  })
+  zipEntries.value = entries
+  // 预生成每个文件的下载 URL
+  for (const e of zipEntries.value) {
+    const blob = await zip.file(e.path).async('blob')
+    e.url = URL.createObjectURL(blob)
+  }
+  addHistory({ type: '解压ZIP', count: entries.length, note: '已列出内部文件' })
+  pushLog('ok', `解压完成，共 ${entries.length} 个文件`)
+  ElMessage.success('解压完成，可逐个下载')
+}
+
+function run() {
+  if (mode.value === 'md2html') return convertMd()
+  if (mode.value === 'img') return convertImage()
+  if (mode.value === 'pack') return packZip()
+  if (mode.value === 'unpack') return unpackZip()
+}
+</script>
+
+<template>
+  <div>
+    <div class="card-title">格式互转</div>
+    <div class="card-desc">Markdown↔HTML、图片格式互转、多文件打包 / 解压 ZIP</div>
+
+    <el-card class="block" shadow="never">
+      <el-radio-group v-model="mode">
+        <el-radio-button value="md2html">Markdown → HTML</el-radio-button>
+        <el-radio-button value="img">图片格式互转</el-radio-button>
+        <el-radio-button value="pack">多文件打包 ZIP</el-radio-button>
+        <el-radio-button value="unpack">解压 ZIP</el-radio-button>
+      </el-radio-group>
+    </el-card>
+
+    <el-card class="block" shadow="never">
+      <template #header>文件选择</template>
+
+      <template v-if="mode === 'pack'">
+        <el-upload drag multiple :auto-upload="false" :on-change="onMultiChange" :on-remove="onMultiChange">
+          <el-icon style="font-size: 40px; color: #c0c4cc"><Files /></el-icon>
+          <div>选择多个文件打包为 ZIP</div>
+        </el-upload>
+      </template>
+
+      <template v-else-if="mode === 'unpack'">
+        <el-upload drag :auto-upload="false" :on-change="onFileChange" :limit="1" accept=".zip">
+          <el-icon style="font-size: 40px; color: #c0c4cc"><FolderOpened /></el-icon>
+          <div>上传 ZIP 文件进行解压</div>
+        </el-upload>
+      </template>
+
+      <template v-else-if="mode === 'img'">
+        <el-upload drag :auto-upload="false" :on-change="onFileChange" :limit="1" accept="image/*">
+          <el-icon style="font-size: 40px; color: #c0c4cc"><Picture /></el-icon>
+          <div>上传图片（png/jpg/webp）</div>
+        </el-upload>
+        <div style="margin-top: 12px">
+          <span>目标格式：</span>
+          <el-select v-model="imageTarget" style="width: 160px">
+            <el-option label="PNG" value="image/png" />
+            <el-option label="JPEG" value="image/jpeg" />
+            <el-option label="WebP" value="image/webp" />
+          </el-select>
+        </div>
+      </template>
+
+      <template v-else>
+        <el-upload drag :auto-upload="false" :on-change="onFileChange" :limit="1" accept=".md,.markdown">
+          <el-icon style="font-size: 40px; color: #c0c4cc"><Document /></el-icon>
+          <div>上传 Markdown 文件</div>
+        </el-upload>
+      </template>
+    </el-card>
+
+    <el-button type="primary" @click="run"><el-icon><Switch /></el-icon> 执行转换</el-button>
+
+    <el-card class="block" shadow="never" v-if="zipEntries.length" header="ZIP 内部文件（可逐个下载）">
+      <div v-for="e in zipEntries" :key="e.path" style="padding: 6px 0; border-bottom: 1px dashed #eee">
+        <span style="font-family: monospace">{{ e.path }}</span>
+        <span style="color: #909399; font-size: 12px; margin-left: 10px">{{ (e.size / 1024).toFixed(1) }} KB</span>
+        <el-link type="primary" :href="e.url" :download="e.path" style="float: right">下载</el-link>
+      </div>
+    </el-card>
+  </div>
+</template>
+
+
+/* ============ 文件: views\RenameView.vue (186 行) ============ */
+
+<script setup>
+import { ref, computed } from 'vue'
+import { ElMessage } from 'element-plus'
+import JSZip from 'jszip'
+import { pushLog, addHistory } from '../store.js'
+import { readFileAsArrayBuffer, downloadBlob } from '../utils/download.js'
+
+const fileList = ref([])
+const form = ref({
+  prefix: '',
+  suffix: '',
+  seqEnabled: false,
+  seqStart: 1,
+  seqPad: 3,
+  seqPos: 'prefix',
+  tsEnabled: false,
+  find: '',
+  replace: '',
+  useRegex: false,
+  newExt: ''
+})
+
+function onChange(file, list) {
+  fileList.value = list
+}
+function onRemove(file, list) {
+  fileList.value = list
+}
+
+const files = computed(() => fileList.value.map((f) => f.raw || f).filter(Boolean))
+
+function splitName(name) {
+  const i = name.lastIndexOf('.')
+  if (i <= 0) return { base: name, ext: '' }
+  return { base: name.slice(0, i), ext: name.slice(i) }
+}
+
+function fmtTs() {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(
+    d.getMinutes()
+  )}${p(d.getSeconds())}`
+}
+
+function replaceIn(str, find, replace, useRegex) {
+  if (!find) return str
+  if (useRegex) {
+    try {
+      return str.replace(new RegExp(find, 'g'), replace)
+    } catch (e) {
+      return str
+    }
+  }
+  return str.split(find).join(replace)
+}
+
+function computeNewName(file, idx) {
+  const { base, ext } = splitName(file.name)
+  let name = replaceIn(base, form.value.find, form.value.replace, form.value.useRegex)
+  let head = form.value.prefix || ''
+  let tail = form.value.suffix || ''
+  if (form.value.seqEnabled) {
+    const num = String(form.value.seqStart + idx).padStart(form.value.seqPad, '0')
+    if (form.value.seqPos === 'prefix') head += num
+    else tail = num + tail
+  }
+  if (form.value.tsEnabled) head += fmtTs()
+  let newExt = ext
+  if (form.value.newExt) {
+    newExt = form.value.newExt.startsWith('.') ? form.value.newExt : '.' + form.value.newExt
+  }
+  return head + name + tail + newExt
+}
+
+const previewPairs = computed(() =>
+  files.value.map((f, i) => ({ old: f.name, new: computeNewName(f, i) }))
+)
+
+async function execute() {
+  if (!files.value.length) {
+    ElMessage.warning('请先上传文件')
+    return
+  }
+  const zip = new JSZip()
+  pushLog('info', `开始批量重命名，共 ${files.value.length} 个文件`)
+  for (let i = 0; i < files.value.length; i++) {
+    const f = files.value[i]
+    const newName = computeNewName(f, i)
+    const buf = await readFileAsArrayBuffer(f)
+    zip.file(newName, buf)
+    pushLog('info', `${f.name}  →  ${newName}`)
+  }
+  const blob = await zip.generateAsync({ type: 'blob' })
+  downloadBlob(blob, `renamed_${Date.now()}.zip`)
+  addHistory({ type: '批量重命名', count: files.value.length, note: '已打包下载 renamed.zip' })
+  pushLog('ok', '重命名完成，已生成 zip 下载')
+  ElMessage.success('已完成，请查收 zip 包')
+}
+</script>
+
+<template>
+  <div>
+    <div class="card-title">批量重命名</div>
+    <div class="card-desc">上传文件 → 配置命名规则 → 预览新旧名对照 → 一键打包下载</div>
+
+    <el-card class="block" shadow="never">
+      <el-upload
+        drag
+        multiple
+        :auto-upload="false"
+        :on-change="onChange"
+        :on-remove="onRemove"
+        :file-list="fileList"
+      >
+        <el-icon style="font-size: 40px; color: #c0c4cc"><UploadFilled /></el-icon>
+        <div>将文件拖到此处，或<em style="color: #409eff">点击上传</em></div>
+      </el-upload>
+      <div style="margin-top: 8px; color: #909399; font-size: 13px">
+        已选择 {{ files.length }} 个文件
+      </div>
+    </el-card>
+
+    <el-card class="block" shadow="never">
+      <template #header>命名规则配置</template>
+      <el-form :model="form" label-width="120px">
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="前缀">
+              <el-input v-model="form.prefix" placeholder="如 photo_" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="后缀">
+              <el-input v-model="form.suffix" placeholder="如 _final" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-form-item label="序号填充">
+          <el-switch v-model="form.seqEnabled" />
+          <template v-if="form.seqEnabled">
+            <span style="margin-left: 12px">起始</span>
+            <el-input-number v-model="form.seqStart" :min="0" :controls="false" style="width: 80px; margin-left: 6px" />
+            <span style="margin-left: 12px">位数</span>
+            <el-input-number v-model="form.seqPad" :min="1" :max="9" :controls="false" style="width: 80px; margin-left: 6px" />
+            <el-radio-group v-model="form.seqPos" style="margin-left: 16px">
+              <el-radio value="prefix">置于前</el-radio>
+              <el-radio value="suffix">置于后</el-radio>
+            </el-radio-group>
+          </template>
+        </el-form-item>
+
+        <el-form-item label="时间戳">
+          <el-switch v-model="form.tsEnabled" />
+          <span style="margin-left: 12px; color: #909399; font-size: 12px">格式 YYYYMMDD_HHmmss，置于最前</span>
+        </el-form-item>
+
+        <el-form-item label="查找 / 替换">
+          <el-input v-model="form.find" placeholder="查找内容" style="width: 220px" />
+          <span style="margin: 0 8px">→</span>
+          <el-input v-model="form.replace" placeholder="替换为" style="width: 220px" />
+          <el-checkbox v-model="form.useRegex" style="margin-left: 12px">正则</el-checkbox>
+        </el-form-item>
+
+        <el-form-item label="扩展名修正">
+          <el-input v-model="form.newExt" placeholder="如 .jpg / jpg" style="width: 200px" />
+        </el-form-item>
+      </el-form>
+    </el-card>
+
+    <el-card class="block" shadow="never" v-if="previewPairs.length">
+      <template #header>新旧名称预览（前 50 项）</template>
+      <div class="name-pair" v-for="(p, i) in previewPairs.slice(0, 50)" :key="i">
+        <span class="old">{{ p.old }}</span>
+        <span class="arrow">→</span>
+        <span class="new">{{ p.new }}</span>
+      </div>
+    </el-card>
+
+    <el-button type="primary" :disabled="!files.length" @click="execute">
+      <el-icon><Check /></el-icon> 执行重命名并下载
+    </el-button>
+  </div>
+</template>
+
+
+/* ============ 文件: views\TaskHistoryView.vue (63 行) ============ */
+
+<script setup>
+import { ref, watch, nextTick } from 'vue'
+import { ElMessage } from 'element-plus'
+import { store, clearLogs, pushLog } from '../store.js'
+import { downloadText } from '../utils/download.js'
+
+const logBox = ref(null)
+watch(
+  () => store.logs.length,
+  async () => {
+    await nextTick()
+    if (logBox.value) logBox.value.scrollTop = logBox.value.scrollHeight
+  }
+)
+
+function exportCsv() {
+  if (!store.histories.length) return ElMessage.warning('暂无历史记录')
+  const header = '时间,类型,处理数量,备注\n'
+  const rows = store.histories
+    .map((h) => `"${h.time}","${h.type}",${h.count},"${h.note || ''}"`)
+    .join('\n')
+  // 加 UTF-8 BOM 防止 Excel 中文乱码
+  downloadText('﻿' + header + rows, `处理历史_${Date.now()}.csv`, 'text/csv;charset=utf-8')
+  pushLog('ok', '已导出处理历史 CSV')
+  ElMessage.success('已导出 CSV')
+}
+
+function clear() {
+  clearLogs()
+  ElMessage.info('日志已清空')
+}
+</script>
+
+<template>
+  <div>
+    <div class="card-title">任务 / 历史</div>
+    <div class="card-desc">实时处理日志与历史记录留痕，支持结果清单导出</div>
+
+    <el-card class="block" shadow="never" header="实时处理日志">
+      <div class="log-box" ref="logBox">
+        <div v-for="l in store.logs" :key="l.id">
+          <span style="color: #6a737d">[{{ l.time }}]</span>
+          <span :class="'log-' + l.level">{{ l.msg }}</span>
+        </div>
+        <div v-if="!store.logs.length" style="color: #6a737d">暂无日志，去其他模块执行任务吧～</div>
+      </div>
+      <el-button link type="info" style="margin-top: 8px" @click="clear">清空日志</el-button>
+    </el-card>
+
+    <el-card class="block" shadow="never" header="处理历史">
+      <el-table :data="store.histories" style="width: 100%" empty-text="暂无历史记录">
+        <el-table-column prop="time" label="时间" width="180" />
+        <el-table-column prop="type" label="类型" width="140" />
+        <el-table-column prop="count" label="数量" width="90" />
+        <el-table-column prop="note" label="备注" />
+      </el-table>
+      <el-button type="primary" style="margin-top: 12px" :disabled="!store.histories.length" @click="exportCsv">
+        <el-icon><Download /></el-icon> 导出历史 CSV
+      </el-button>
+    </el-card>
+  </div>
+</template>
